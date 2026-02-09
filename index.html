@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Emran Cyber Simulator</title>
+<style>
+body{margin:0;background:black;color:#0f0;font-family:monospace;overflow:hidden;}
+canvas{position:fixed;inset:0;z-index:-3;}
+.nameBG{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:60px;color:#0f1;opacity:.05;animation:float 6s infinite alternate ease-in-out;z-index:-2;}
+@keyframes float{from{transform:translateY(-20px);}to{transform:translateY(20px);}}
+.grid{position:fixed;inset:0;background:linear-gradient(#0f02 1px,transparent 1px),linear-gradient(90deg,#0f02 1px,transparent 1px);background-size:40px 40px;animation:gridMove 5s linear infinite;z-index:-1;}
+@keyframes gridMove{to{background-position:40px 40px;}}
+
+nav{position:fixed;top:0;left:0;width:100%;background:#001100;border-bottom:1px solid #0f0;display:flex;justify-content:space-between;padding:10px 20px;z-index:10;}
+nav button{background:black;color:#0f0;border:1px solid #0f0;cursor:pointer;}
+
+.menu{position:fixed;top:0;left:-250px;width:250px;height:100%;background:#001100;border-right:1px solid #0f0;transition:.4s;padding:20px;z-index:9;}
+.menu.open{left:0;}
+.menu div{margin:10px 0;cursor:pointer;}
+
+.avatar{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:140px;height:140px;border-radius:50%;background:radial-gradient(#0f0,#002200);box-shadow:0 0 40px #0f0;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%{transform:translate(-50%,-50%) scale(1);}50%{transform:translate(-50%,-50%) scale(1.1);}100%{transform:translate(-50%,-50%) scale(1);}}
+.talking{animation:talk .2s infinite;}
+@keyframes talk{0%{box-shadow:0 0 20px #0f0;}50%{box-shadow:0 0 60px #0f0;}100%{box-shadow:0 0 20px #0f0;}}
+
+.panel{position:fixed;bottom:10px;left:10px;width:45%;height:40%;background:rgba(0,0,0,.85);border:1px solid #0f0;padding:10px;overflow:auto;}
+.msg{margin:4px;padding:4px;background:#002200;border-radius:6px;animation:fade .3s;}
+@keyframes fade{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+
+textarea,button{background:black;color:#0f0;border:1px solid #0f0;width:100%;margin-top:5px;}
+.alarmFlash{animation:alarm .2s infinite;}
+@keyframes alarm{0%{background:black;}50%{background:#300;}100%{background:black;}}
+
+#loginScreen{position:fixed;inset:0;background:rgba(0,0,0,0.95);display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:20;color:#0f0;}
+#loginScreen input{margin:5px;padding:8px;width:200px;background:black;border:1px solid #0f0;color:#0f0;}
+#loginScreen button{margin-top:10px;padding:8px;width:220px;cursor:pointer;background:black;color:#0f0;border:1px solid #0f0;}
+.glitch{color:#0f0;position:relative;animation:glitchAnim 0.5s infinite;}
+@keyframes glitchAnim{0%{left:0;}20%{left:-2px;}40%{left:2px;}60%{left:-1px;}80%{left:1px;}100%{left:0;}}
+
+.radar{position:fixed;bottom:10px;right:10px;width:200px;height:200px;border:1px solid #0f0;border-radius:50%;background:rgba(0,0,0,0.2);overflow:hidden;}
+.radar .sweep{position:absolute;width:100%;height:100%;background:rgba(0,255,0,0.2);clip-path:polygon(50% 50%, 100% 0, 100% 100%);animation:radarSweep 2s linear infinite;transform-origin:50% 50%;}
+@keyframes radarSweep{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+
+.satellite{position:fixed;top:50px;right:50px;width:20px;height:20px;background:#0f0;border-radius:50%;box-shadow:0 0 10px #0f0;animation:satelliteOrbit 6s linear infinite;}
+@keyframes satelliteOrbit{0%{transform:rotate(0deg) translateX(100px) rotate(0deg);}100%{transform:rotate(360deg) translateX(100px) rotate(-360deg);}}
+
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+<div class="glitch">EMRAN CYBER LOGIN</div>
+<input id="user" placeholder="User ID">
+<input id="pass" placeholder="Password" type="password">
+<button onclick="login()">LOGIN</button>
+</div>
+
+<nav>
+<div>CYBER CORE</div>
+<button onclick="toggleMenu()">☰ MENU</button>
+</nav>
+
+<div class="menu" id="menu">
+<div onclick="alarm()">⚠ Trigger Alarm</div>
+<div onclick="add('System scan complete')">Scan</div>
+<div onclick="add('Simulation active')">Status</div>
+<div onclick="add('Satellite tracker active')">Satellite Tracker</div>
+</div>
+
+<div class="nameBG">EMRAN HOSSAIN ARIF</div>
+<div class="grid"></div>
+<div class="avatar" id="avatar"></div>
+<div class="satellite"></div>
+
+<div class="panel">
+<div id="chat"></div>
+<textarea id="input"></textarea>
+<button onclick="send()">Execute</button>
+<button onclick="alarm()">Fire Alarm</button>
+</div>
+
+<div class="radar"><div class="sweep"></div></div>
+
+<script>
+const chat=document.getElementById("chat");
+const input=document.getElementById("input");
+const avatar=document.getElementById("avatar");
+const synth=window.speechSynthesis;
+const loginScreen=document.getElementById("loginScreen");
+let alarmInterval;
+
+function toggleMenu(){document.getElementById("menu").classList.toggle("open");}
+function add(text){
+const d=document.createElement("div");
+d.className="msg glitch";
+d.textContent=text;
+chat.appendChild(d);
+chat.scrollTop=chat.scrollHeight;
+}
+function speak(text){avatar.classList.add("talking");const msg=new SpeechSynthesisUtterance(text);msg.onend=()=>avatar.classList.remove("talking");synth.speak(msg);}
+function send(){const t=input.value.trim();if(!t)return;add("> "+t);input.value="";setTimeout(()=>{add("⚠ Command executed with glitch");speak("Command executed");},200);}
+function playSiren(){const ctx=new (window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);osc.type="sawtooth";osc.frequency.setValueAtTime(400,ctx.currentTime);osc.frequency.linearRampToValueAtTime(800,ctx.currentTime+.5);osc.frequency.linearRampToValueAtTime(400,ctx.currentTime+1);gain.gain.value=.2;osc.start();osc.stop(ctx.currentTime+1);}
+function alarm(){document.body.classList.add("alarmFlash");add("⚠ SIMULATION ALARM ACTIVE");speak("Warning. Simulation alarm active.");if(!alarmInterval){alarmInterval=setInterval(playSiren,1000);}}
+
+function login(){
+const user=document.getElementById("user").value;
+const pass=document.getElementById("pass").value;
+if(user && pass){
+loginScreen.style.display="none";
+add("✅ Login successful. Welcome "+user);
+speak("Access granted. Welcome "+user);
+alarm();
+setTimeout(()=>{add("⚠ YOU ARE HACKED BY EMRAN HOSSAIN ARIF");speak("Warning. You are hacked by Emran Hossain Arif");},500);
+}
+}
+
+const canvas=document.createElement("canvas");
+document.body.appendChild(canvas);
+const ctx=canvas.getContext("2d");
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight;}
+resize();
+addEventListener("resize",resize);
+const letters="01";
+const size=14;
+const cols=canvas.width/size;
+const drops=Array(Math.floor(cols)).fill(1);
+function matrix(){ctx.fillStyle="rgba(0,0,0,0.05)";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#0f0";ctx.font=size+"px monospace";drops.forEach((y,i)=>{const t=letters[Math.random()*letters.length|0];ctx.fillText(t,i*size,y*size);if(y*size>canvas.height&&Math.random()>0.975)drops[i]=0;drops[i]++;});}
+setInterval(matrix,33);
+
+speak("Cyber simulator ready.");
+</script>
+
+</body>
+</html>
